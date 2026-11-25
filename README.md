@@ -1,0 +1,1 @@
+sign-stroke-lab
