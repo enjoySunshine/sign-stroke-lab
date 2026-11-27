@@ -210,7 +210,9 @@ let CFFTopDict = new CFFDict([
   [[12, 33], 'CIDFontType', 'number', 0],
   [[12, 34], 'CIDCount', 'number', 8720],
   [[12, 35], 'UIDBase', 'number', null],
-  [[12, 37], 'FDSelect', new CFFPointer(FDSelect), null],
+  // FDSelect (format 0) needs the CharStrings count, so decode it lazily:
+  // a top dict may list it before the CharStrings operator.
+  [[12, 37], 'FDSelect', new CFFPointer(FDSelect, { lazy: true }), null],
   [[12, 36], 'FDArray', new CFFPointer(new CFFIndex(FontDict)), null],
   [[12, 38], 'FontName', 'sid', null],
 ]);
@@ -223,7 +225,7 @@ let VariationStore = new r.Struct({
 let CFF2TopDict = new CFFDict([
   [[12, 7], 'FontMatrix', 'array', [0.001, 0, 0, 0.001, 0, 0]],
   [17, 'CharStrings', new CFFPointer(new CFFIndex()), null],
-  [[12, 37], 'FDSelect', new CFFPointer(FDSelect), null],
+  [[12, 37], 'FDSelect', new CFFPointer(FDSelect, { lazy: true }), null],
   [[12, 36], 'FDArray', new CFFPointer(new CFFIndex(FontDict)), null],
   [24, 'vstore', new CFFPointer(VariationStore), null],
   [25, 'maxstack', 'number', 193],

@@ -251,6 +251,58 @@ describe('glyphs', function () {
     });
   });
 
+  describe('CFF glyphs (CID font, FDSelect before CharStrings)', function () {
+    // This subset's top dict lists FDSelect ahead of CharStrings. FDSelect
+    // format 0 needs the CharStrings count, so it must be decoded lazily.
+    let font = fontkit.openSync(
+      new URL(
+        'data/NotoSansCJK/NotoSansCJKjp-Regular-subset.otf',
+        import.meta.url,
+      ),
+    );
+
+    it('should decode the CFF table', function () {
+      assert.ok(font['CFF ']);
+      let cff = font['CFF '];
+      assert.equal(cff.topDict.FDSelect.version, 0);
+      assert.equal(cff.fdForGlyph(0), 1);
+      assert.equal(cff.fdForGlyph(1), 0);
+      assert.equal(cff.fdForGlyph(2), 2);
+      assert.equal(cff.fdForGlyph(3), 2);
+    });
+
+    it('should get paths by code point and by glyph id', function () {
+      let expected = [
+        [0x3001, 1, 'M273 -56', 68],
+        [0x4fae, 2, 'M454 841', 781],
+        [0xfa30, 3, 'M528 244', 836],
+      ];
+
+      for (let [cp, id, prefix, length] of expected) {
+        let svg = font.glyphForCodePoint(cp).path.toSVG();
+        assert.ok(svg.startsWith(prefix), `U+${cp.toString(16)} prefix`);
+        assert.equal(svg.length, length, `U+${cp.toString(16)} length`);
+        // same outline when fetched by glyph id
+        assert.equal(font.getGlyph(id).path.toSVG(), svg);
+      }
+    });
+
+    it('should keep horizontal and vertical metrics', function () {
+      let expected = [
+        [0x3001, 656],
+        [0x4fae, 39],
+        [0xfa30, 39],
+      ];
+
+      for (let [cp, tsb] of expected) {
+        let glyph = font.glyphForCodePoint(cp);
+        assert.equal(glyph.advanceWidth, 1000);
+        assert.equal(glyph.advanceHeight, 1000);
+        assert.equal(glyph._getMetrics().topBearing, tsb);
+      }
+    });
+  });
+
   describe('SBIX glyphs', function () {
     let font = fontkit.openSync(
       new URL('data/ss-emoji/ss-emoji-apple.ttf', import.meta.url),
